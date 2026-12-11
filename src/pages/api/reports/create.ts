@@ -28,15 +28,17 @@ export default withApiHandler(async (req, res, session) => {
     const { name, description, sql_query, is_public, category_id } = req.body;
 
     let categoryId: number | null = category_id;
+    let categoryName: string | null = null;
 
     if (categoryId === undefined || categoryId === null || categoryId === -1) {
         categoryId = null;
     } else {
-        const [categories] = await pool.execute(`SELECT id FROM report_categories WHERE id = ? LIMIT 1`, [categoryId]);
+        const [categories] = await pool.execute(`SELECT id, name FROM report_categories WHERE id = ? LIMIT 1`, [categoryId]);
 
         if ((categories as any[]).length === 0) {
             return res.status(400).json({ error: "Invalid report category" });
         }
+        categoryName = (categories as any[])[0].name;
     }
 
     try {
@@ -68,7 +70,9 @@ export default withApiHandler(async (req, res, session) => {
         details: {
             name,
             description: description || "",
-            is_public
+            is_public,
+            category_id: categoryId,
+            category_name: categoryName
         }
     });
 

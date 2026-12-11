@@ -88,7 +88,17 @@ export default function ReportCategories({ session, sidebarCollapsed }) {
             const res = await fetch(`/api/reports/categories/${row.id}`, {
                 method: "DELETE"
             });
-           
+
+            if (!res.ok) {
+                const data = await res.json().catch(() => null);
+                toaster.create({
+                    title: "Failed to delete category",
+                    description: data?.error ?? `Request failed with status ${res.status}`,
+                    type: "error"
+                });
+                return;
+            }
+
             fetchCategories();
             toaster.create({ title: "Category deleted", type: "success" });
         } catch (e) {
@@ -101,8 +111,8 @@ export default function ReportCategories({ session, sidebarCollapsed }) {
         { key: "id", label: "ID", width: "120px", sortable: true },
         { key: "name", label: "Name", width: "250px", sortable: true },
         { key: "description", label: "Description" },
-        { key: "created_at", label: "Created At", width: "160px", render: (row) => <DateTextWithHover date={row.created_at} /> },
-        { key: "updated_at", label: "Last Updated", width: "160px", render: (row) => <DateTextWithHover date={row.updated_at} /> }, {
+        { key: "created_at", sortable: true, label: "Created At", width: "160px", render: (row) => <DateTextWithHover date={row.created_at} /> },
+        { key: "updated_at", sortable: true, label: "Last Updated", width: "160px", render: (row) => <DateTextWithHover date={row.updated_at} /> }, {
             key: "actions",
             label: "Actions",
             render: (row) => {

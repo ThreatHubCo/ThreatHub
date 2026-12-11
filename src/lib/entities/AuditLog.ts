@@ -36,7 +36,11 @@ export enum AuditAction {
     CREATE_REPORT = "CREATE_REPORT",
     UPDATE_REPORT = "UPDATE_REPORT",
     EXECUTE_REPORT = "EXECUTE_REPORT",
-    DELETE_REPORT = "DELETE_REPORT"
+    DELETE_REPORT = "DELETE_REPORT",
+
+    CREATE_REPORT_CATEGORY = "CREATE_REPORT_CATEGORY",
+    UPDATE_REPORT_CATEGORY = "UPDATE_REPORT_CATEGORY",
+    DELETE_REPORT_CATEGORY = "DELETE_REPORT_CATEGORY"
 }
 
 export function formatAuditActionName(action: AuditAction) {
@@ -66,6 +70,10 @@ export function formatAuditActionName(action: AuditAction) {
         case AuditAction.UPDATE_REPORT: return "Update Report";
         case AuditAction.EXECUTE_REPORT: return "Execute Report";
         case AuditAction.DELETE_REPORT: return "Delete Report";
+
+        case AuditAction.CREATE_REPORT_CATEGORY: return "Create Report Category";
+        case AuditAction.UPDATE_REPORT_CATEGORY: return "Update Report Category";
+        case AuditAction.DELETE_REPORT_CATEGORY: return "Delete Report Category";
     }
     return action;
 }

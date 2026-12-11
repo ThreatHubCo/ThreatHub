@@ -30,8 +30,8 @@ export function CreateReportCategoryDrawer({open, onClose, onSuccess }: Props) {
             });
 
             if (!res.ok) {
-                const msg = await res.text();
-                throw new Error(msg || "Failed to create report category");
+                const data = await res.json().catch(() => null);
+                throw new Error(data?.error || "Failed to create report category");
             }
 
             setName("");

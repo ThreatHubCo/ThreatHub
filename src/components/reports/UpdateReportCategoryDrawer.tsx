@@ -43,8 +43,8 @@ export function UpdateReportCategoryDrawer({ open, onClose, onSuccess, category 
             });
 
             if (!res.ok) {
-                const msg = await res.text();
-                throw new Error(msg || "Failed to update report category");
+                const data = await res.json().catch(() => null);
+                throw new Error(data?.error || "Failed to update report category");
             }
 
             onSuccess();

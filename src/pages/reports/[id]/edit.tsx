@@ -15,13 +15,8 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/router";
 import { useState } from "react";
 import { getAuthOptions } from "../../api/auth/[...nextauth]";
+import { ReportForm } from "../create";
 
-export interface ReportForm {
-    name: string;
-    description?: string;
-    is_public: boolean;
-    sql_query: string;
-}
 
 export const getServerSideProps: GetServerSideProps = async ({ req, res, params }) => {
     const id = params?.id;
@@ -42,6 +37,7 @@ export const getServerSideProps: GetServerSideProps = async ({ req, res, params 
             reports.name,
             reports.description,
             reports.is_public,
+            reports.category_id,
             ${canEdit ? "reports.sql_query," : ""}
             reports.created_by_agent_id,
             agents.display_name AS created_by_agent_name
@@ -74,6 +70,7 @@ export default function EditReport({ report, sidebarCollapsed }) {
     const [form, setForm] = useState<ReportForm>({
         name: report.name ?? "",
         description: report.description ?? "",
+        category_id: report.category_id ?? undefined,
         is_public: Boolean(report.is_public) ?? true,
         sql_query: report.sql_query ?? ""
     });

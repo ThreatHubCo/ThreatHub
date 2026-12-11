@@ -76,6 +76,9 @@ export interface CreateReportAuditDetailsV1 extends AuditLogDetailsV1 {
     name: string;
     description: string;
     is_public: boolean;
+    // Optional as entries logged before report categories existed won't have them
+    category_id?: number | null;
+    category_name?: string | null;
 }
 
 export interface UpdateReportAuditDetailsV1 extends AuditLogDetailsV1 {
@@ -83,11 +86,15 @@ export interface UpdateReportAuditDetailsV1 extends AuditLogDetailsV1 {
         name: string;
         description: string;
         is_public: boolean;
+        category_id?: number | null;
+        category_name?: string | null;
     }
     after: {
         name: string;
         description: string;
         is_public: boolean;
+        category_id?: number | null;
+        category_name?: string | null;
     }
 }
 
@@ -95,4 +102,27 @@ export interface ExecuteReportAuditDetailsV1 extends AuditLogDetailsV1 {
     name: string;
     description: string;
     is_public: boolean;
+}
+
+export interface CreateReportCategoryAuditDetailsV1 extends AuditLogDetailsV1 {
+    name: string;
+    description: string;
+}
+
+export interface UpdateReportCategoryAuditDetailsV1 extends AuditLogDetailsV1 {
+    before: {
+        name: string;
+        description: string;
+    }
+    after: {
+        name: string;
+        description: string;
+    }
+}
+
+export interface DeleteReportCategoryAuditDetailsV1 extends AuditLogDetailsV1 {
+    name: string;
+    description: string;
+    // Number of reports that were left without a category by the delete
+    reports_affected: number;
 }
