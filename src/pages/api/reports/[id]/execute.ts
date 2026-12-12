@@ -1,4 +1,4 @@
-import { AgentPermission } from "@/lib/agents/permissions";
+import { AgentPermission, hasPermission } from "@/lib/agents/permissions";
 import { withApiHandler } from "@/lib/api";
 import { AuditAction } from "@/lib/entities/AuditLog";
 import { ExecuteReportAuditDetailsV1 } from "@/lib/entities/AuditLogDetails";
@@ -12,6 +12,10 @@ export default withApiHandler(async (req, res, session) => {
 
     if (!rows || rows.length === 0) {
         return res.status(404).json({ error: "Report not found" });
+    }
+
+    if (!rows[0].is_public && !hasPermission(session, AgentPermission.REPORT_VIEW_HIDDEN)) {
+        return res.status(403).json({ error: "You do not have permission to run this report" });
     }
     try {
         const [reportRows] = await reportPool.execute(rows[0].sql_query);
@@ -30,7 +34,8 @@ export default withApiHandler(async (req, res, session) => {
 
         res.status(200).json({ rows: reportRows });
     } catch (e: any) {
-        res.status(500).json({ error: e.message });
+        console.error(`Failed to execute report ${id}:`, e);
+        res.status(500).json({ error: "Failed to run report" });
     }
 }, {
     methods: ["POST"],

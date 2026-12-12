@@ -1,6 +1,6 @@
 import { RemediationTicket } from "../entities/RemediationTicket";
 import { pool, updateById } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 export async function getRemediationTicketById(id: number): Promise<RemediationTicket> {
     const [rows] = await pool.query("SELECT * FROM remediation_tickets WHERE id = ?", [id]);
@@ -81,7 +81,7 @@ export async function getRemediationTicketsGlobal(
         .addIf(!!externalTicketId, "rt.external_ticket_id = ?", externalTicketId)
         .build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : `ORDER BY rt.created_at DESC`;
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY rt.created_at DESC`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<any[]>(`
@@ -153,7 +153,7 @@ export async function getRemediationTicketsForSoftware(
         .addIf(!!externalTicketId, "rt.external_ticket_id = ?", externalTicketId)
         .build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : `ORDER BY rt.created_at DESC`;
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY rt.created_at DESC`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<any[]>(`

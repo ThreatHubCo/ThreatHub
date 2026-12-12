@@ -168,6 +168,8 @@ export default function Admin({ session, sidebarCollapsed }) {
                             <Field.Root>
                                 <Field.Label>Client Secret</Field.Label>
                                 <Input
+                                    type="password"
+                                    autoComplete="new-password"
                                     value={form.TICKET_SYSTEM_CLIENT_SECRET as string | null ?? ""}
                                     onChange={(e) =>
                                         update(ConfigKey.TICKET_SYSTEM_CLIENT_SECRET, e.target.value)
@@ -272,6 +274,8 @@ export default function Admin({ session, sidebarCollapsed }) {
                                 <Field.Root>
                                     <Field.Label>Entra Client Secret (Auth App)</Field.Label>
                                     <Input
+                                        type="password"
+                                        autoComplete="new-password"
                                         value={form.ENTRA_AUTH_CLIENT_SECRET as string | null ?? ""}
                                         onChange={(e) =>
                                             update(ConfigKey.ENTRA_AUTH_CLIENT_SECRET, e.target.value)
@@ -306,6 +310,8 @@ export default function Admin({ session, sidebarCollapsed }) {
                                         <Field.RequiredIndicator />
                                     </Field.Label>
                                     <Input
+                                        type="password"
+                                        autoComplete="new-password"
                                         value={form.ENTRA_BACKEND_CLIENT_SECRET as string | null ?? ""}
                                         onChange={(e) =>
                                             update(ConfigKey.ENTRA_BACKEND_CLIENT_SECRET, e.target.value)

@@ -2,7 +2,7 @@ import { hash } from "bcrypt";
 import { RowDataPacket } from "mysql2";
 import { Agent } from "../entities/Agent";
 import { pool } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 
 export async function getAllAgents(
@@ -37,7 +37,7 @@ export async function getAllAgents(
 
     const { sql: whereClause, params } = where.build();
 
-    const orderClause = `ORDER BY agents.${sortBy} ${sortDir}`;
+    const orderClause = `ORDER BY agents.${sortBy} ${sortDirection(sortDir)}`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<any[]>(`

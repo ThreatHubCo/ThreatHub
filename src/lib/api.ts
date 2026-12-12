@@ -65,7 +65,10 @@ export function withApiHandler(
             await handler(req, res, session);
         } catch (e: any) {
             console.error("API Error:", e);
-            res.status(500).json({ error: e.message });
+
+            if (!res.headersSent) {
+                res.status(500).json({ error: "An internal error occurred" });
+            }
         }
     };
 }

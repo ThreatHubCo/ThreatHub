@@ -1,7 +1,7 @@
 import { RowDataPacket } from "mysql2";
 import { Software, SoftwareSummary } from "../entities/Software";
 import { pool } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 export async function getSoftwareById(id: number): Promise<Software | null> {
     const [rows] = await pool.query(`
@@ -99,7 +99,7 @@ export async function getAffectedSoftware(
         AND dv.status IN ('OPEN', 'RE_OPENED')
         GROUP BY s.id
         ${havingClause}
-        ORDER BY ${activeSort} ${sortDir}
+        ORDER BY ${activeSort} ${sortDirection(sortDir)}
         LIMIT ? OFFSET ?
     `;
 

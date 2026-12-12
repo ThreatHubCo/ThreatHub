@@ -50,7 +50,7 @@ export function requireAuth(
 
             return {
                 props: {
-                    error: e.message ?? "An unknown error has occurred"
+                    error: "An unknown error has occurred"
                 }
             }
         }

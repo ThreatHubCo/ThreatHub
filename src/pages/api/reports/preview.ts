@@ -21,7 +21,14 @@ export default withApiHandler(async (req, res) => {
 
         res.status(200).json({ rows });
     } catch (e: any) {
-        res.status(500).json({ error: e.message });
+        // Report authors need MySQL's message to fix their query, and it only describes SQL they wrote
+        // themselves on the restricted report connection. Anything that isn't a MySQL query error
+        // (connection failures etc.) gets a generic message.
+        console.error("Report preview failed:", e);
+
+        const isQueryError = typeof e?.sqlMessage === "string" && e.code !== "ECONNREFUSED" && !e.fatal;
+
+        res.status(400).json({ error: isQueryError ? e.sqlMessage : "Failed to run query" });
     }
 }, {
     methods: ["POST"],

@@ -1,4 +1,5 @@
 import { pool } from "@/lib/mysql";
+import { sortDirection } from "@/lib/mysql/filters";
 import { withApiHandler } from "@/lib/api";
 import { RowDataPacket } from "mysql2";
 import { parseNumberFilters } from "@/lib/utils/utils";
@@ -19,7 +20,7 @@ export default withApiHandler(async (req, res) => {
     const pageSize = Math.min(100, Math.max(1, Number(req.query.pageSize) || 20));
 
     const sortBy = sortableColumns.has(req.query.sortBy as string) ? req.query.sortBy : "s.name";
-    const sortDir = (req.query.sortDir as "asc" | "desc") || "desc";
+    const sortDir = sortDirection(req.query.sortDir);
 
     const conditions: string[] = ["cvs.customer_id = ?"];
     const params: any[] = [customerId];

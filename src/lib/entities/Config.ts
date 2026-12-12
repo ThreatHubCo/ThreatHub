@@ -36,6 +36,19 @@ export enum ConfigKey {
     DELETE_DEVICES_NOT_IN_DEFENDER = "DELETE_DEVICES_NOT_IN_DEFENDER"
 }
 
+/**
+ * Config values that must never be sent back to a client, even to admins.
+ * The admin config API returns SECRET_CONFIG_MASK in place of any that are set.
+ */
+export const SECRET_CONFIG_KEYS: ConfigKey[] = [
+    ConfigKey.TICKET_SYSTEM_CLIENT_SECRET,
+    ConfigKey.ENTRA_AUTH_CLIENT_SECRET,
+    ConfigKey.ENTRA_BACKEND_CLIENT_SECRET
+];
+
+/** Placeholder sent instead of a stored secret. Saving it back leaves the secret unchanged. */
+export const SECRET_CONFIG_MASK = "••••••••••••";
+
 export enum TicketSystemType {
     NONE = "NONE",
     HALO_PSA = "HALO_PSA"

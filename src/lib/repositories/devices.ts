@@ -3,7 +3,7 @@ import { Device, DeviceSummary, DeviceWithVulnerabilities } from "../entities/De
 import { SoftwareSummary } from "../entities/Software";
 import { pool } from "../mysql";
 import { parseNumberFilters } from "../utils/utils";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 export async function getDeviceById(id: number): Promise<Device | null> {
     const [rows] = await pool.query<any>(`
@@ -106,7 +106,7 @@ export async function getDevicesGlobalSummary(
         .numberFilter("COUNT(DISTINCT s.id)", totalAffectedSoftware)
         .build("HAVING");
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : "ORDER BY d.created_at DESC";
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : "ORDER BY d.created_at DESC";
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`
@@ -251,7 +251,7 @@ export async function getDevicesForCustomerSummary(
         .numberFilter("COUNT(DISTINCT dv.software_id)", totalAffectedSoftware)
         .build("HAVING");
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : "ORDER BY d.created_at DESC";
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : "ORDER BY d.created_at DESC";
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`
@@ -369,7 +369,7 @@ export async function getDevicesForSoftwareSummary(
     //     }
     // }
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : "ORDER BY d.created_at DESC";
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : "ORDER BY d.created_at DESC";
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`
@@ -484,7 +484,7 @@ export async function getDeviceAffectedSoftware(
         .like("s.vendor", vendor)
         .build();
    
-    const orderClause = `ORDER BY ${sortBy} ${sortDir}`;
+    const orderClause = `ORDER BY ${sortBy} ${sortDirection(sortDir)}`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`

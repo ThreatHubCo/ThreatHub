@@ -1,7 +1,7 @@
 import { RowDataPacket } from "mysql2";
 import { BackendLog } from "../entities/BackendLog";
 import { pool } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 export async function getRecentCustomerLogs(customerId: number, limit: number = 10): Promise<BackendLog[]> {
     const [rows] = await pool.query("SELECT * FROM backend_logs WHERE level NOT IN ('DEBUG') AND customer_id = ? ORDER BY created_at DESC LIMIT ?", [
@@ -38,7 +38,7 @@ export async function getBackendLogs(
     const { sql: whereClause, params } = where.build();
   
     const orderColumn = sortBy ?? "bl.created_at";
-    const orderClause = `ORDER BY ${orderColumn} ${sortDir}`;
+    const orderClause = `ORDER BY ${orderColumn} ${sortDirection(sortDir)}`;
 
     const offset = (page - 1) * pageSize;
 

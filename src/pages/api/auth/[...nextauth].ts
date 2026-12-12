@@ -5,12 +5,28 @@ import { createAuditLog } from "@/lib/repositories/auditLogs";
 import { getAllConfig } from "@/lib/repositories/config";
 import { getAgentPermissions } from "@/lib/repositories/roles";
 import { sanitize } from "@/lib/utils/sanitize";
-import { compare } from "bcrypt";
+import { clearLoginFailures, getClientIp, isLoginLocked, recordLoginFailure } from "@/lib/auth/loginRateLimit";
+import { compare, hash } from "bcrypt";
+import { randomBytes } from "crypto";
 import NextAuth, { SessionStrategy } from "next-auth";
 import MicrosoftEntraProvider from "next-auth/providers/azure-ad";
 import CredentialsProvider from "next-auth/providers/credentials";
 
-export async function getAuthOptions() {
+const INVALID_CREDENTIALS = "Invalid email address or password";
+
+let dummyHash: Promise<string> | null = null;
+
+/** A bcrypt hash of a random value, compared against when there is no real hash, to keep timing constant. */
+function getDummyHash() {
+    dummyHash ??= hash(randomBytes(32).toString("hex"), 10);
+    return dummyHash;
+}
+
+/**
+ * @param clientIp The caller's IP, used to rate limit password logins. Only the NextAuth route handler
+ *                 below needs to pass it, since it's the only place credentials are checked.
+ */
+export async function getAuthOptions(clientIp: string | null = null) {
     const config = await getAllConfig();
 
     return {
@@ -25,28 +41,32 @@ export async function getAuthOptions() {
                     if (!config.ENABLE_PASSWORD_AUTH) {
                         throw new Error("Email & password authentication is disabled in the config");
                     }
-                    if (!credentials.email || !credentials.password) {
-                        throw new Error("Failed to login");
+                    if (!credentials?.email || !credentials?.password) {
+                        throw new Error(INVALID_CREDENTIALS);
+                    }
+
+                    if (await isLoginLocked(credentials.email, clientIp)) {
+                        throw new Error("Too many failed login attempts. Try again later.");
                     }
 
                     const agent = await getAgentByEmail(credentials.email);
 
-                    if (!agent) {
-                        throw new Error("Account doesn't exist");
+                    // Always run a bcrypt compare, so the response time doesn't reveal whether the account exists.
+                    // A missing account, one without a password and a wrong password all get the same error.
+                    const validPassword = await compare(credentials.password, agent?.password || await getDummyHash());
+
+                    if (!agent?.password || !validPassword) {
+                        await recordLoginFailure(credentials.email, clientIp);
+                        throw new Error(INVALID_CREDENTIALS);
                     }
 
-                    if (!agent.password) {
-                        throw new Error("User doesn't support password login");
-                    }
-
-                    const validPassword = await compare(credentials.password, agent.password);
-
-                    if (!validPassword) {
-                        throw new Error("Incorrect password");
-                    }
+                    // Only reachable with the correct password, so this doesn't leak anything
                     if (agent.deleted_at) {
                         throw new Error("Account is disabled");
                     }
+
+                    await clearLoginFailures(credentials.email);
+
                     return sanitize(agent, ["password"]);
                 }
             }),
@@ -128,5 +148,5 @@ export async function getAuthOptions() {
 }
 
 export default async function auth(req, res) {
-    return NextAuth(req, res, await getAuthOptions());
+    return NextAuth(req, res, await getAuthOptions(getClientIp(req)));
 }

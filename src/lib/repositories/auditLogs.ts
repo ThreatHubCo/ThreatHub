@@ -1,7 +1,7 @@
 import { RowDataPacket } from "mysql2";
 import { AuditLog } from "../entities/AuditLog";
 import { pool } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 export async function getAuditLogs(
     agentName?: string,
@@ -27,7 +27,7 @@ export async function getAuditLogs(
 
     const { sql: whereClause, params } = where.build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : "ORDER BY audit_logs.created_at DESC";
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : "ORDER BY audit_logs.created_at DESC";
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`

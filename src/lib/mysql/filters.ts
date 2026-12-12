@@ -1,5 +1,16 @@
 type ComparisonOperator = "=" | ">" | "<";
 
+/**
+ * Normalise a sort direction to a fixed SQL keyword.
+ *
+ * Sort directions can't be bound as query parameters, so they get interpolated into
+ * ORDER BY clauses. Always pass them through this so a raw request value can never
+ * reach the SQL, whatever the caller's TypeScript type claims.
+ */
+export function sortDirection(dir: unknown): "ASC" | "DESC" {
+    return typeof dir === "string" && dir.toLowerCase() === "asc" ? "ASC" : "DESC";
+}
+
 export class WhereBuilder {
     private conditions: string[] = [];
     private params: unknown[] = [];

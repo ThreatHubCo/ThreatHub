@@ -7,7 +7,7 @@ import {
     VulnerabilityWithAllInfo
 } from "../entities/Vulnerability";
 import { pool } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 import { parseNumberFilters } from "../utils/utils";
 
 export async function getVulnerabilityFull(id: number | string): Promise<VulnerabilityWithAllInfo | null> {
@@ -304,7 +304,7 @@ export async function getVulnerabilities(
         ${baseJoin}
         ${whereClause}
         GROUP BY v.id, v.published_at
-        ORDER BY ${sortColumn} ${sortDir}
+        ORDER BY ${sortColumn} ${sortDirection(sortDir)}
         LIMIT ? OFFSET ?
     `;
 
@@ -393,7 +393,7 @@ export async function getVulnerabilities2(
         ${baseFrom}
         ${whereClause}
         GROUP BY v.id, v.published_at
-        ORDER BY ${sortColumn} ${sortDir}
+        ORDER BY ${sortColumn} ${sortDirection(sortDir)}
         LIMIT ? OFFSET ?
     `;
 
@@ -487,7 +487,7 @@ export async function getCustomerVulnerabilities(
         )
         .build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : `ORDER BY v.published_at DESC`;
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY v.published_at DESC`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query(`
@@ -697,7 +697,7 @@ export async function getSoftwareVulnerabilities(
         )
         .build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : `ORDER BY v.published_at DESC`;
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY v.published_at DESC`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query(`
@@ -787,7 +787,7 @@ export async function getDeviceVulnerabilities(
         )
         .build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : `ORDER BY v.published_at DESC`;
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY v.published_at DESC`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query(`

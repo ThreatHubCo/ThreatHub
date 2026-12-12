@@ -1,7 +1,7 @@
 import { RowDataPacket } from "mysql2";
 import { Customer, CustomerStatus } from "../entities/Customer";
 import { pool, updateById } from "../mysql";
-import { WhereBuilder } from "../mysql/filters";
+import { sortDirection, WhereBuilder } from "../mysql/filters";
 
 export async function getAllCustomers(
     name?: string,
@@ -25,7 +25,7 @@ export async function getAllCustomers(
 
     const { sql: whereClause, params } = filters.build();
 
-    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDir}` : "ORDER BY customers.created_at DESC";
+    const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : "ORDER BY customers.created_at DESC";
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`
@@ -273,7 +273,7 @@ export async function getCustomersAffectedBySoftware(
     const { sql: whereClause, params } = where.build();
 
     const sortColumn = sortBy === "tenant_id" ? "c.tenant_id" : "c.name";
-    const orderClause = `ORDER BY ${sortColumn} ${sortDir}`;
+    const orderClause = `ORDER BY ${sortColumn} ${sortDirection(sortDir)}`;
     const offset = (page - 1) * pageSize;
 
     const [rows] = await pool.query<RowDataPacket[]>(`
