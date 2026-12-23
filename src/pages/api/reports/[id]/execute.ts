@@ -2,7 +2,7 @@ import { AgentPermission, hasPermission } from "@/lib/agents/permissions";
 import { withApiHandler } from "@/lib/api";
 import { AuditAction } from "@/lib/entities/AuditLog";
 import { ExecuteReportAuditDetailsV1 } from "@/lib/entities/AuditLogDetails";
-import { pool, reportPool } from "@/lib/mysql";
+import { executeReportQuery, pool } from "@/lib/mysql";
 import { createAuditLog } from "@/lib/repositories/auditLogs";
 
 export default withApiHandler(async (req, res, session) => {
@@ -18,7 +18,7 @@ export default withApiHandler(async (req, res, session) => {
         return res.status(403).json({ error: "You do not have permission to run this report" });
     }
     try {
-        const [reportRows] = await reportPool.execute(rows[0].sql_query);
+        const [reportRows] = await executeReportQuery(rows[0].sql_query);
 
         await createAuditLog<ExecuteReportAuditDetailsV1>({
             agent_id: session.agent.id,

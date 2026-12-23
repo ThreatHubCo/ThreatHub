@@ -49,17 +49,19 @@ export async function getVulnerabilityFull(id: number | string): Promise<Vulnera
         ),
         pool.query("SELECT * FROM vulnerability_tags WHERE vulnerability_id = ?", [vulnId]),
         pool.query(`
-            SELECT DISTINCT
+            SELECT
                 c.id,
                 c.name,
                 c.tenant_id,
                 c.external_customer_id,
-                c.supports_csp
+                c.supports_csp,
+                COUNT(DISTINCT dv.device_id) AS affected_devices
             FROM device_vulnerabilities dv
             INNER JOIN customers c ON c.id = dv.customer_id
             WHERE dv.vulnerability_id = ?
               AND dv.status IN ('OPEN', 'RE_OPENED')
               AND c.deleted_at IS NULL
+            GROUP BY c.id
             ORDER BY c.name
         `,
             [vulnId]
@@ -272,26 +274,23 @@ export async function getVulnerabilities(
         )`,
             `%${filters?.clientName}%`
         )
-        .addIf(
-            !!filters?.total_affected_devices,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.device_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_devices?.[0]} ?`,
-            Number(filters?.total_affected_devices?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_devices
         )
-        .addIf(
-            !!filters?.total_affected_software,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.software_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_software?.[0]} ?`,
-            Number(filters?.total_affected_software?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_software
         )
-        .addIf(
-            !!filters?.total_affected_clients,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.customer_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_clients?.[0]} ?`,
-            Number(filters?.total_affected_clients?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_clients
         );
 
     const { sql: whereClause, params } = where.build();
@@ -471,19 +470,17 @@ export async function getCustomerVulnerabilities(
         )
         .like("v.cve_id", filters?.cveId)
         .numberFilter("v.epss", filters?.epss)
-        .addIf(
-            !!filters?.total_affected_devices,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.device_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_devices?.[0]} ?`,
-            Number(filters?.total_affected_devices?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_devices
         )
-        .addIf(
-            !!filters?.total_affected_software,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.software_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_software?.[0]} ?`,
-            Number(filters?.total_affected_software?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_software
         )
         .build();
 
@@ -681,19 +678,17 @@ export async function getSoftwareVulnerabilities(
         )
         .like("v.cve_id", filters?.cveId)
         .numberFilter("v.epss", filters?.epss)
-        .addIf(
-            !!filters?.total_affected_devices,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.device_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_devices?.[0]} ?`,
-            Number(filters?.total_affected_devices?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_devices
         )
-        .addIf(
-            !!filters?.total_affected_software,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.software_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_software?.[0]} ?`,
-            Number(filters?.total_affected_software?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_software
         )
         .build();
 
@@ -771,19 +766,17 @@ export async function getDeviceVulnerabilities(
         )
         .like("v.cve_id", filters?.cveId)
         .numberFilter("v.epss", filters?.epss)
-        .addIf(
-            !!filters?.total_affected_devices,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.device_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_devices?.[0]} ?`,
-            Number(filters?.total_affected_devices?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_devices
         )
-        .addIf(
-            !!filters?.total_affected_software,
+        .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.software_id)
           FROM device_vulnerabilities dv2
-          WHERE dv2.vulnerability_id = v.id) ${filters?.total_affected_software?.[0]} ?`,
-            Number(filters?.total_affected_software?.slice(1))
+          WHERE dv2.vulnerability_id = v.id)`,
+            filters?.total_affected_software
         )
         .build();
 

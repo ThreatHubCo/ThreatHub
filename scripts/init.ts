@@ -35,6 +35,13 @@ async function init() {
     const { runMigrations } = await import("./runMigrations");
     await runMigrations(pool);
 
+    const { encryptSecrets } = await import("./encryptSecrets");
+
+    if (!(await encryptSecrets(pool))) {
+        await pool.end();
+        process.exit(1);
+    }
+
     const { loadJson } = await import("./importSoftware");
     await loadJson(pool);
 

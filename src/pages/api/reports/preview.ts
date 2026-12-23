@@ -1,6 +1,6 @@
 import { AgentPermission } from "@/lib/agents/permissions";
 import { withApiHandler } from "@/lib/api";
-import { reportPool } from "@/lib/mysql";
+import { executeReportQuery } from "@/lib/mysql";
 import { basicSqlQueryValidation } from "@/lib/utils/utils";
 
 export default withApiHandler(async (req, res) => {
@@ -17,7 +17,7 @@ export default withApiHandler(async (req, res) => {
     }
 
     try {
-        const [rows] = await reportPool.execute(sql.trim());
+        const [rows] = await executeReportQuery(sql.trim());
 
         res.status(200).json({ rows });
     } catch (e: any) {

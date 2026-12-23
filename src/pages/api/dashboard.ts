@@ -1,8 +1,24 @@
+import { AgentPermission, hasPermission } from "@/lib/agents/permissions";
 import { withApiHandler } from "@/lib/api";
 import { pool } from "@/lib/mysql";
 
-export default withApiHandler(async (req, res) => {
-    const [topDevices] = await pool.execute(`
+/** Runs the query only if the agent has the permission, otherwise returns no rows. */
+async function queryIf(allowed: boolean, sql: string): Promise<any[]> {
+    if (!allowed) {
+        return [];
+    }
+    const [rows] = await pool.execute(sql);
+    return rows as any[];
+}
+
+// Every agent can open the dashboard, so each section only includes data the agent could see elsewhere
+export default withApiHandler(async (req, res, session) => {
+    const canViewDevices = hasPermission(session, AgentPermission.DEVICE_VIEW_TAB);
+    const canViewSoftware = hasPermission(session, AgentPermission.SOFTWARE_VIEW_TAB);
+    const canViewVulns = hasPermission(session, AgentPermission.VULN_VIEW_TAB);
+    const canViewLogs = hasPermission(session, AgentPermission.BACKEND_LOGS_VIEW);
+
+    const topDevices = await queryIf(canViewDevices, `
         SELECT 
             d.id,
             d.dns_name,
@@ -17,7 +33,7 @@ export default withApiHandler(async (req, res) => {
         LIMIT 5
     `);
 
-    const [topSoftware] = await pool.execute(`
+    const topSoftware = await queryIf(canViewSoftware, `
         SELECT 
             s.id,
             COALESCE(s.formatted_name, s.name) AS name,
@@ -33,7 +49,7 @@ export default withApiHandler(async (req, res) => {
         LIMIT 5
     `);
 
-    const [cveBreakdown] = await pool.execute(`
+    const cveBreakdown = await queryIf(canViewVulns, `
         SELECT
             COUNT(DISTINCT CASE WHEN v.severity = 'Critical' THEN v.id END) AS total_critical,
             COUNT(DISTINCT CASE WHEN v.severity = 'High' THEN v.id END) AS total_high,
@@ -44,7 +60,7 @@ export default withApiHandler(async (req, res) => {
         INNER JOIN device_vulnerabilities dv ON dv.vulnerability_id = v.id
     `);
 
-    const [osBreakdown] = await pool.execute(`
+    const osBreakdown = await queryIf(canViewDevices, `
         SELECT 
             d.os_platform,
             COUNT(DISTINCT d.id) AS total_devices,
@@ -55,7 +71,7 @@ export default withApiHandler(async (req, res) => {
         ORDER BY total_devices DESC
     `);
 
-    const [recentLogs] = await pool.execute("SELECT * FROM backend_logs WHERE level IN ('ERROR') ORDER BY created_at DESC LIMIT 20");
+    const recentLogs = await queryIf(canViewLogs, "SELECT * FROM backend_logs WHERE level IN ('ERROR') ORDER BY created_at DESC LIMIT 20");
 
     res.status(200).json({
         cveBreakdown,

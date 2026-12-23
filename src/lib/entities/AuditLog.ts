@@ -25,6 +25,7 @@ export enum AuditAction {
     DISABLE_AGENT = "DISABLE_AGENT",
     DELETE_AGENT = "DELETE_AGENT",
     ENABLE_AGENT = "ENABLE_AGENT",
+    REMOVE_AGENT_PASSWORD = "REMOVE_AGENT_PASSWORD",
 
     LOGIN = "LOGIN",
 
@@ -58,6 +59,7 @@ export function formatAuditActionName(action: AuditAction) {
         case AuditAction.DISABLE_AGENT: return "Disable Agent";
         case AuditAction.DELETE_AGENT: return "Delete Agent";
         case AuditAction.ENABLE_AGENT: return "Enable Agent";
+        case AuditAction.REMOVE_AGENT_PASSWORD: return "Remove Agent Password";
         
         case AuditAction.LOGIN: return "Login";
 

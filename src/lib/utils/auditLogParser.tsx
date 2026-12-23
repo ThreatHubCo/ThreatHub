@@ -47,6 +47,11 @@ export function parseAuditLog(log: AuditLog): ParsedAuditResponse {
                 text: <p>Email: {details.name}<br/> Display name: {details.display_name}</p>
             }
         }
+        case AuditAction.REMOVE_AGENT_PASSWORD: {
+            return {
+                text: <p>Email: {details.email}<br/> Display name: {details.display_name}</p>
+            }
+        }
         case AuditAction.DISABLE_AGENT: {
             return {
                 text: <p>Email: {details.name}<br/> Display name: {details.display_name}<br/> Reason: {details.reason}</p>

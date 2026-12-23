@@ -161,7 +161,7 @@ export function DrawerContent({ open, onClose, onSuccess, agent }: UpdateAgentDr
         }
 
         try {
-            const res = await fetch(`/api/agents/${agent.id}/remove-password`, {
+            const res = await fetch(`/api/admin/agents/${agent.id}/remove-password`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" }
             });

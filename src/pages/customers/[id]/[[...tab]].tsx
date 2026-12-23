@@ -195,9 +195,9 @@ export default function CustomerPage({ customer, sidebarCollapsed }: Props) {
                 <Heading size="3xl" marginBottom={4}>{customer.name}</Heading>
 
                 <Flex gap={2} flexWrap="wrap">
-                    {/* {hasPermission(session, AgentPermission.CUSTOMER_RUN_SYNC) && ( */}
+                    {hasPermission(session, AgentPermission.CUSTOMER_RUN_SYNC) && (
                         <JobsStatusAndSync customer={customer} />
-                    {/* )} */}
+                    )}
 
                     {hasPermission(session, AgentPermission.CUSTOMER_EDIT) && (
                         <Button

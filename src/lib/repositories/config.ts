@@ -1,6 +1,11 @@
 import { pool } from "@/lib/mysql";
 import { DEFAULT_CONFIG } from "@/lib/config/configDefaults";
-import { ConfigItem, ConfigKey } from "../entities/Config";
+import { decryptConfigValue, encryptConfigValue } from "@/lib/crypto/configEncryption";
+import { ConfigItem, ConfigKey, SECRET_CONFIG_KEYS } from "../entities/Config";
+
+export function isSecretConfigKey(key: string): boolean {
+    return SECRET_CONFIG_KEYS.includes(key as ConfigKey);
+}
 
 export async function getAllConfig(): Promise<Record<ConfigKey, any>> {
     const [rows] = await pool.query("SELECT * FROM config");
@@ -24,7 +29,11 @@ export async function getAllConfig(): Promise<Record<ConfigKey, any>> {
                 }
                 break;
             default:
-                config[item.key] = item.value;
+                // Throws if an encrypted value can't be decrypted, rather than returning a blank value
+                // that an admin could then save back over the real secret
+                config[item.key] = isSecretConfigKey(item.key) && item.value
+                    ? decryptConfigValue(item.key, item.value)
+                    : item.value;
         }
     }
 
@@ -40,7 +49,12 @@ export async function getAllConfig(): Promise<Record<ConfigKey, any>> {
 
 export async function setConfigValue(key: string, value: any, type?: "string" | "boolean" | "number" | "json") {
     const configType = type || (typeof value === "boolean" ? "boolean" : typeof value === "number" ? "number" : "string");
-    const strValue = configType === "json" ? JSON.stringify(value) : String(value);
+    let strValue = configType === "json" ? JSON.stringify(value) : String(value);
+
+    // Secrets are encrypted at rest. An empty value means "not set" and is stored as is.
+    if (isSecretConfigKey(key) && strValue !== "") {
+        strValue = encryptConfigValue(key, strValue);
+    }
 
     // The backticks on key are intentional because key is a reserved keyword in mysql
     await pool.query(`

@@ -208,7 +208,10 @@ export async function updateAgent(id: number, data: any): Promise<Agent | null> 
 
         const { roles, password, ...agentData } = data;
 
-        if (password) {
+        if (password === null) {
+            // Removes the password, so the agent can only sign in with Microsoft
+            agentData.password = null;
+        } else if (password) {
             agentData.password = await hash(password, 10);
         }
 

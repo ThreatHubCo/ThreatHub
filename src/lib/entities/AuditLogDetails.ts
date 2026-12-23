@@ -35,6 +35,11 @@ export interface EnableAgentAuditDetailsV1 extends AuditLogDetailsV1 {
     email: string;
 }
 
+export interface RemoveAgentPasswordAuditDetailsV1 extends AuditLogDetailsV1 {
+    display_name: string;
+    email: string;
+}
+
 export interface DisableAgentAuditDetailsV1 extends AuditLogDetailsV1 {
     display_name: string;
     email: string;
