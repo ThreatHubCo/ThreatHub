@@ -31,7 +31,7 @@ export async function getBackendLogs(
         .like("c.name", customerName)
         .like("bl.source", source)
         .like("bl.text", text)
-        .equals("bl.level", level)
+        .oneOf("bl.level", level)
         .addIf(!!fromDate, "bl.created_at >= ?", fromDate)
         .addIf(!!toDate, "bl.created_at <= ?", toDate);
 

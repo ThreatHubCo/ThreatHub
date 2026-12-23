@@ -1,3 +1,4 @@
+import { parseSelectFilter } from "../utils/selectFilter";
 import { parseTextFilter, TextFilterOperator } from "../utils/textFilter";
 
 type ComparisonOperator = "=" | ">" | "<";
@@ -8,6 +9,22 @@ type ComparisonOperator = "=" | ">" | "<";
  */
 export function escapeLike(value: string): string {
     return value.replace(/[!%_]/g, (c) => `!${c}`);
+}
+
+/**
+ * Builds the SQL for a select filter: one value or several (see utils/selectFilter). A row
+ * matches if the column is any of them. Returns null when there's nothing to filter by.
+ */
+export function oneOfCondition(column: string, raw: unknown): { sql: string; params: string[] } | null {
+    const values = parseSelectFilter(raw);
+
+    if (values.length === 0) {
+        return null;
+    }
+    if (values.length === 1) {
+        return { sql: `${column} = ?`, params: values };
+    }
+    return { sql: `${column} IN (${values.map(() => "?").join(", ")})`, params: values };
 }
 
 /**
@@ -81,6 +98,17 @@ export class WhereBuilder {
      */
     like(columns: string | string[], value?: unknown, defaultOperator?: TextFilterOperator): this {
         const condition = textCondition(columns, value, defaultOperator);
+        if (condition) {
+            this.add(condition.sql, ...condition.params);
+        }
+        return this;
+    }
+
+    /**
+     * Adds a select filter, matching any of the chosen values (see oneOfCondition).
+     */
+    oneOf(column: string, value: unknown): this {
+        const condition = oneOfCondition(column, value);
         if (condition) {
             this.add(condition.sql, ...condition.params);
         }

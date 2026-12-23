@@ -246,7 +246,7 @@ export async function getVulnerabilities(
     const clientNameFilter = textCondition("c.name", filters?.clientName);
 
     const where = new WhereBuilder()
-        .addIf(!!filters?.severity, "v.severity = ?", filters?.severity)
+        .oneOf("v.severity", filters?.severity)
         .like("v.cve_id", filters?.cveId)
         .addIf(
             filters?.publicExploit === "true" || filters?.publicExploit === "false",
@@ -371,7 +371,7 @@ export async function getVulnerabilities2(
     `;
 
     const { sql: whereClause, params } = new WhereBuilder()
-        .addIf(!!filters?.severity, "v.severity = ?", filters?.severity)
+        .oneOf("v.severity", filters?.severity)
         .like("v.cve_id", filters?.cveId)
         .addIf(
             filters?.publicExploit === "true" || filters?.publicExploit === "false",
@@ -460,7 +460,7 @@ export async function getCustomerVulnerabilities(
     const { sql: whereClause, params } = new WhereBuilder()
         .equals("dv.customer_id", customerId)
         .add("dv.status IN ('OPEN', 'RE_OPENED')")
-        .addIf(!!filters?.severity, "v.severity = ?", filters?.severity)
+        .oneOf("v.severity", filters?.severity)
         .addIf(
             filters?.publicExploit === "true" || filters?.publicExploit === "false",
             "v.public_exploit = ?",
@@ -668,7 +668,7 @@ export async function getSoftwareVulnerabilities(
     const { sql: whereClause, params } = new WhereBuilder()
         .equals("dv.software_id", softwareId)
         .addIf(customerId !== undefined, "d.customer_id = ?", customerId)
-        .addIf(!!filters?.severity, "v.severity = ?", filters?.severity)
+        .oneOf("v.severity", filters?.severity)
         .addIf(
             filters?.publicExploit === "true" || filters?.publicExploit === "false",
             "v.public_exploit = ?",
@@ -756,7 +756,7 @@ export async function getDeviceVulnerabilities(
 }> {
     const { sql: whereClause, params } = new WhereBuilder()
         .equals("dv.device_id", deviceId)
-        .addIf(!!filters?.severity, "v.severity = ?", filters?.severity)
+        .oneOf("v.severity", filters?.severity)
         .addIf(
             filters?.publicExploit === "true" || filters?.publicExploit === "false",
             "v.public_exploit = ?",

@@ -76,7 +76,7 @@ export async function getRemediationTicketsGlobal(
 }> {
     const { sql: whereClause, params } = new WhereBuilder()
         .addIf(customerId !== undefined, "rt.customer_id = ?", customerId)
-        .addIf(!!status, "rt.status = ?", status)
+        .oneOf("rt.status", status)
         .like("a.display_name", openedByAgent)
         // A ticket ID without an operator, as in a link to one ticket, still means that exact ticket
         .like("rt.external_ticket_id", externalTicketId, "equals")
@@ -149,7 +149,7 @@ export async function getRemediationTicketsForSoftware(
     const { sql: whereClause, params } = new WhereBuilder()
         .equals("rt.software_id", softwareId)
         .addIf(customerId !== undefined, "rt.customer_id = ?", customerId)
-        .addIf(!!status, "rt.status = ?", status)
+        .oneOf("rt.status", status)
         .like("a.display_name", openedByAgent)
         // A ticket ID without an operator, as in a link to one ticket, still means that exact ticket
         .like("rt.external_ticket_id", externalTicketId, "equals")

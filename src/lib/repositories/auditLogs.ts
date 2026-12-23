@@ -21,7 +21,7 @@ export async function getAuditLogs(
     const where = new WhereBuilder()
         .like("agents.display_name", agentName)
         .like("customers.name", customerName)
-        .like("audit_logs.action", action)
+        .oneOf("audit_logs.action", action)
         .addIf(!!fromDate, "audit_logs.created_at >= ?", fromDate)
         .addIf(!!toDate, "audit_logs.created_at <= ?", toDate)
 

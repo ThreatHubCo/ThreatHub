@@ -8,6 +8,7 @@ import {
     TEXT_FILTER_OPERATORS,
     TextFilterOperator
 } from "@/lib/utils/textFilter";
+import { encodeSelectFilter, parseSelectFilter } from "@/lib/utils/selectFilter";
 
 type FilterPopoverProps = {
     label: string;
@@ -43,6 +44,7 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
     const [numberOp, setNumberOp] = useState("=");
     const [numberValue, setNumberValue] = useState("");
     const [textOp, setTextOp] = useState<TextFilterOperator>("contains");
+    const [selectValues, setSelectValues] = useState<string[]>([]);
 
     const collection = useMemo(
         () => options ? createListCollection({ items: options }) : undefined,
@@ -54,6 +56,9 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
             setNumberOp(value[0]);
             setNumberValue(value.slice(1));
         }
+        if (type === "select") {
+            setSelectValues(parseSelectFilter(value));
+        }
         if (type === "text") {
             const filter = parseTextFilter(value);
             setTextOp(filter?.operator ?? "contains");
@@ -61,7 +66,11 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
         }
     }, [type, value]);
 
-    const shownValue = type === "text" ? describeTextFilter(value) : value;
+    const shownValue = type === "text"
+        ? describeTextFilter(value)
+        : type === "select"
+            ? describeSelectFilter(value, options)
+            : value;
 
     return (
         <Popover.Root open={open} onOpenChange={(d) => setOpen(d.open)}>
@@ -139,16 +148,19 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
 
                                 {type === "select" && options && (
                                     <Select.Root
+                                        multiple
+                                        closeOnSelect={false}
                                         collection={collection}
-                                        value={[localValue]}
-                                        onValueChange={(v) => setLocalValue(v.value[0])}
+                                        value={selectValues}
+                                        onValueChange={(v) => setSelectValues(v.value)}
                                         positioning={{ sameWidth: true, placement: "bottom" }}
+                                        minWidth="200px"
                                     >
-                                        <Select.HiddenSelect />
+                                        <Select.HiddenSelect aria-label={label} />
 
                                         <Select.Control>
                                             <Select.Trigger>
-                                                <Select.ValueText placeholder="Select..." />
+                                                <Select.ValueText placeholder="Select one or more" />
                                             </Select.Trigger>
                                             <Select.IndicatorGroup>
                                                 <Select.Indicator />
@@ -251,6 +263,7 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
                                         setNumberValue("");
                                         setNumberOp("=");
                                         setTextOp("contains");
+                                        setSelectValues([]);
                                         setOpen(false);
                                     }}
                                 >
@@ -266,6 +279,8 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
                                             onApply(numberValue ? `${numberOp}${numberValue}` : "");
                                         } else if (type === "text") {
                                             onApply(encodeTextFilter(textOp, localValue));
+                                        } else if (type === "select") {
+                                            onApply(encodeSelectFilter(selectValues));
                                         } else {
                                             onApply(localValue);
                                         }
@@ -281,4 +296,17 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
             </Portal>
         </Popover.Root>
     );
+}
+
+/**
+ * How a select filter reads on its button: the chosen options' labels, for example "High, Critical".
+ * Past two, the rest are counted so the button stays short: "High, Critical +2 more".
+ */
+export function describeSelectFilter(value: string, options?: { value: string; label: string }[]): string {
+    const labels = parseSelectFilter(value).map((v) => options?.find((o) => o.value === v)?.label ?? v);
+
+    if (labels.length <= 2) {
+        return labels.join(", ");
+    }
+    return `${labels.slice(0, 2).join(", ")} +${labels.length - 2} more`;
 }

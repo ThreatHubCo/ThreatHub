@@ -1,7 +1,7 @@
 import { pool } from "@/lib/mysql";
 import { RowDataPacket } from "mysql2";
 import { RecommendationEvent } from "../entities/SecurityRecommendation";
-import { textCondition } from "../mysql/filters";
+import { oneOfCondition, textCondition } from "../mysql/filters";
 
 // TODO: Move to API route
 const SORT_FIELDS: Record<string, string> = {
@@ -204,8 +204,12 @@ const AGG_FILTER_FIELDS: Record<string, string> = {
     recommendation_name: "r.recommendation_name",
     product_name: "r.product_name",
     vendor: "r.vendor",
-    remediation_type: "r.remediation_type",
     related_component: "r.related_component",
+}
+
+// Filters picked from a list, which can have several values
+const AGG_SELECT_FILTER_FIELDS: Record<string, string> = {
+    remediation_type: "r.remediation_type"
 }
 
 export async function getAggregatedRecommendations(options?: {
@@ -232,8 +236,9 @@ export async function getAggregatedRecommendations(options?: {
 
     if (options?.filters) {
         for (const [key, value] of Object.entries(options.filters)) {
-            const column = AGG_FILTER_FIELDS[key];
-            const condition = column ? textCondition(column, value) : null;
+            const condition = AGG_SELECT_FILTER_FIELDS[key]
+                ? oneOfCondition(AGG_SELECT_FILTER_FIELDS[key], value)
+                : AGG_FILTER_FIELDS[key] ? textCondition(AGG_FILTER_FIELDS[key], value) : null;
             if (!condition) continue;
 
             whereClauses.push(condition.sql);

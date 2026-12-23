@@ -54,11 +54,7 @@ export async function getAffectedSoftware(
             filters.devices_affected
         )
         .numberFilter("COUNT(DISTINCT dv.customer_id)", filters.clients_affected)
-        .addIf(
-            !!filters.highest_cve_severity,
-            `${severityLogic} = ?`,
-            filters.highest_cve_severity
-        )
+        .oneOf(severityLogic, filters.highest_cve_severity)
         .addIf(
             filters.public_exploit === "true" ||
             filters.public_exploit === "false",

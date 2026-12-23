@@ -1,5 +1,5 @@
 import { pool } from "@/lib/mysql";
-import { sortDirection, WhereBuilder } from "@/lib/mysql/filters";
+import { oneOfCondition, sortDirection, WhereBuilder } from "@/lib/mysql/filters";
 import { withApiHandler } from "@/lib/api";
 import { RowDataPacket } from "mysql2";
 import { parseNumberFilters } from "@/lib/utils/utils";
@@ -48,9 +48,10 @@ export default withApiHandler(async (req, res) => {
         WHEN 2 THEN 'Medium' WHEN 1 THEN 'Low' ELSE 'Unknown'
     END`;
 
-    if (req.query.highest_cve_severity) {
-        havingConditions.push(`${severityLogic} = ?`);
-        havingParams.push(req.query.highest_cve_severity as any);
+    const severityFilter = oneOfCondition(severityLogic, req.query.highest_cve_severity);
+    if (severityFilter) {
+        havingConditions.push(severityFilter.sql);
+        havingParams.push(...(severityFilter.params as any[]));
     }
 
     if (req.query.public_exploit !== undefined) {
