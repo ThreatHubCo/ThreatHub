@@ -1,5 +1,5 @@
 import { pool } from "@/lib/mysql";
-import { sortDirection } from "@/lib/mysql/filters";
+import { sortDirection, WhereBuilder } from "@/lib/mysql/filters";
 import { withApiHandler } from "@/lib/api";
 import { RowDataPacket } from "mysql2";
 import { parseNumberFilters } from "@/lib/utils/utils";
@@ -22,17 +22,14 @@ export default withApiHandler(async (req, res) => {
     const sortBy = sortableColumns.has(req.query.sortBy as string) ? req.query.sortBy : "s.name";
     const sortDir = sortDirection(req.query.sortDir);
 
-    const conditions: string[] = ["cvs.customer_id = ?"];
-    const params: any[] = [customerId];
+    const textFilters = new WhereBuilder()
+        .like("s.name", req.query.name)
+        .like("s.vendor", req.query.vendor)
+        .build();
 
-    if (req.query.name) {
-        conditions.push("s.name LIKE ?");
-        params.push(`%${req.query.name}%`);
-    }
-    if (req.query.vendor) {
-        conditions.push("s.vendor LIKE ?");
-        params.push(`%${req.query.vendor}%`);
-    }
+    // The customer ID is bound in the device_vulnerabilities join, ahead of the text filters
+    const textWhere = textFilters.sql || "WHERE 1=1";
+    const params: any[] = [customerId, ...textFilters.params];
 
     const { conditions: havingConditions, params: havingParams } = parseNumberFilters([
         { value: req.query.highest_cve_epss as string, column: "MAX(v.epss)" },
@@ -61,7 +58,6 @@ export default withApiHandler(async (req, res) => {
         havingParams.push(req.query.public_exploit === "true" ? 1 : 0);
     }
 
-    const whereClause = `WHERE ${conditions.join(" AND ")}`;
     const havingClause = havingConditions.length ? `HAVING ${havingConditions.join(" AND ")}` : "";
     const offset = (page - 1) * pageSize;
 
@@ -87,8 +83,7 @@ export default withApiHandler(async (req, res) => {
             AND rt.customer_id = dv.customer_id
             AND rt.status = 'OPEN'
 
-        ${req.query.name ? "WHERE s.name LIKE ?" : "WHERE 1=1"}
-        ${req.query.vendor ? "AND s.vendor LIKE ?" : ""}
+        ${textWhere}
 
         GROUP BY s.id
         ${havingClause}
@@ -109,8 +104,7 @@ export default withApiHandler(async (req, res) => {
             AND rt.customer_id = dv.customer_id
             AND rt.status = 'OPEN'
 
-        ${req.query.name ? "WHERE s.name LIKE ?" : "WHERE 1=1"}
-        ${req.query.vendor ? "AND s.vendor LIKE ?" : ""}
+        ${textWhere}
         ${havingClause}
     `;
 

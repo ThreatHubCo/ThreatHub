@@ -448,7 +448,7 @@ function TicketsTab({ tickets, software }) {
     )
 }
 
-function CustomersTab({ customers, software, onOpenClientDrawer }) {
+export function CustomersTab({ customers, software, onOpenClientDrawer }) {
     const router = useRouter();
 
     return (
@@ -463,6 +463,9 @@ function CustomersTab({ customers, software, onOpenClientDrawer }) {
                     <Flex key={customer.id} width="100%" justifyContent="space-between">
                         <Box>
                             <Text fontWeight="bold">{customer.name}</Text>
+                            <Text fontSize={12} color="gray">
+                                {customer.affected_devices} {customer.affected_devices === 1 ? "device" : "devices"} affected
+                            </Text>
                         </Box>
                         <Flex>
                             <Tooltip content="Open Software Page for Customer">

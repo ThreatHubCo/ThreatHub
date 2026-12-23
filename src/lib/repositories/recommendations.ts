@@ -1,6 +1,7 @@
 import { pool } from "@/lib/mysql";
 import { RowDataPacket } from "mysql2";
 import { RecommendationEvent } from "../entities/SecurityRecommendation";
+import { textCondition } from "../mysql/filters";
 
 // TODO: Move to API route
 const SORT_FIELDS: Record<string, string> = {
@@ -35,9 +36,10 @@ export async function getEnrichedRecommendations(
     conditions.push("m.customer_id = ?");
     params.push(customerId);
 
-    if (recommendationName) {
-        conditions.push("r.recommendation_name LIKE ?");
-        params.push(`%${recommendationName}%`);
+    const nameFilter = textCondition("r.recommendation_name", recommendationName);
+    if (nameFilter) {
+        conditions.push(nameFilter.sql);
+        params.push(...nameFilter.params);
     }
 
     const whereClause = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
@@ -230,12 +232,12 @@ export async function getAggregatedRecommendations(options?: {
 
     if (options?.filters) {
         for (const [key, value] of Object.entries(options.filters)) {
-            if (!value) continue;
             const column = AGG_FILTER_FIELDS[key];
-            if (!column) continue;
+            const condition = column ? textCondition(column, value) : null;
+            if (!condition) continue;
 
-            whereClauses.push(`${column} LIKE ?`);
-            params.push(`%${value}%`);
+            whereClauses.push(condition.sql);
+            params.push(...condition.params);
         }
     }
 

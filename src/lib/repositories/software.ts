@@ -26,12 +26,7 @@ export async function getAffectedSoftware(
     pageSize = 20
 ): Promise<{ software: SoftwareSummary[]; totalItems: number; totalPages: number }> {
     const { sql: whereClause, params } = new WhereBuilder()
-        .addIf(
-            !!filters.name,
-            "(s.name LIKE ? OR s.formatted_name LIKE ?)",
-            `%${filters.name}%`,
-            `%${filters.name}%`
-        )
+        .like(["s.name", "s.formatted_name"], filters.name)
         .like("s.vendor", filters.vendor)
         .addIf(
             filters.auto_ticket_escalation_enabled === "true" ||

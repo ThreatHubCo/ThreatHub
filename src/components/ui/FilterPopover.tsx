@@ -1,6 +1,13 @@
 import { Button, createListCollection, HStack, IconButton, Input, Popover, Portal, Select, Text } from "@chakra-ui/react";
 import { useEffect, useMemo, useState } from "react";
 import { LuCircleX } from "react-icons/lu";
+import {
+    describeTextFilter,
+    encodeTextFilter,
+    parseTextFilter,
+    TEXT_FILTER_OPERATORS,
+    TextFilterOperator
+} from "@/lib/utils/textFilter";
 
 type FilterPopoverProps = {
     label: string;
@@ -26,11 +33,16 @@ const numberOperatorCollection = createListCollection({
     ]
 });
 
+const textOperatorCollection = createListCollection({
+    items: TEXT_FILTER_OPERATORS.map((o) => ({ label: o.label, value: o.value }))
+});
+
 export function FilterPopover({ label, value = "", type = "text", options, text, onApply }: FilterPopoverProps) {
     const [open, setOpen] = useState(false);
     const [localValue, setLocalValue] = useState(value);
     const [numberOp, setNumberOp] = useState("=");
     const [numberValue, setNumberValue] = useState("");
+    const [textOp, setTextOp] = useState<TextFilterOperator>("contains");
 
     const collection = useMemo(
         () => options ? createListCollection({ items: options }) : undefined,
@@ -42,7 +54,14 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
             setNumberOp(value[0]);
             setNumberValue(value.slice(1));
         }
+        if (type === "text") {
+            const filter = parseTextFilter(value);
+            setTextOp(filter?.operator ?? "contains");
+            setLocalValue(filter?.value ?? "");
+        }
     }, [type, value]);
+
+    const shownValue = type === "text" ? describeTextFilter(value) : value;
 
     return (
         <Popover.Root open={open} onOpenChange={(d) => setOpen(d.open)}>
@@ -54,7 +73,7 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
                     height={8}
                     fontSize="13px"
                 >
-                    {label}: {value || "—"}
+                    {label}: {shownValue || "—"}
                 </Button>
             </Popover.Trigger>
             <Portal>
@@ -68,7 +87,50 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
 
                             <HStack gap={1}>
                                 {type === "text" && (
-                                    <Input value={localValue} onChange={(e) => setLocalValue(e.target.value)} />
+                                    <>
+                                        <Select.Root
+                                            collection={textOperatorCollection}
+                                            value={[textOp]}
+                                            onValueChange={(v) => setTextOp(v.value[0] as TextFilterOperator)}
+                                            positioning={{ sameWidth: true }}
+                                            width="170px"
+                                            flexShrink={0}
+                                        >
+                                            <Select.HiddenSelect aria-label={`${label} match`} />
+                                            <Select.Control>
+                                                <Select.Trigger>
+                                                    <Select.ValueText />
+                                                </Select.Trigger>
+                                                <Select.IndicatorGroup>
+                                                    <Select.Indicator />
+                                                </Select.IndicatorGroup>
+                                            </Select.Control>
+
+                                            <Select.Positioner>
+                                                <Select.Content>
+                                                    {textOperatorCollection.items.map((item) => (
+                                                        <Select.Item key={item.value} item={item}>
+                                                            {item.label}
+                                                            <Select.ItemIndicator />
+                                                        </Select.Item>
+                                                    ))}
+                                                </Select.Content>
+                                            </Select.Positioner>
+                                        </Select.Root>
+
+                                        <Input
+                                            value={localValue}
+                                            onChange={(e) => setLocalValue(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === "Enter") {
+                                                    onApply(encodeTextFilter(textOp, localValue));
+                                                    setOpen(false);
+                                                }
+                                            }}
+                                            placeholder="Value"
+                                            aria-label={label}
+                                        />
+                                    </>
                                 )}
 
                                 {type === "date" && (
@@ -188,6 +250,7 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
                                         setLocalValue("");
                                         setNumberValue("");
                                         setNumberOp("=");
+                                        setTextOp("contains");
                                         setOpen(false);
                                     }}
                                 >
@@ -201,6 +264,8 @@ export function FilterPopover({ label, value = "", type = "text", options, text,
                                     onClick={() => {
                                         if (type === "number") {
                                             onApply(numberValue ? `${numberOp}${numberValue}` : "");
+                                        } else if (type === "text") {
+                                            onApply(encodeTextFilter(textOp, localValue));
                                         } else {
                                             onApply(localValue);
                                         }

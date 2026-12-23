@@ -1,4 +1,50 @@
+import { parseTextFilter, TextFilterOperator } from "../utils/textFilter";
+
 type ComparisonOperator = "=" | ">" | "<";
+
+/**
+ * Escapes LIKE wildcards so `%` and `_` in a filter match themselves. `!` is used as the
+ * escape character rather than a backslash, which MySQL's NO_BACKSLASH_ESCAPES mode would break.
+ */
+export function escapeLike(value: string): string {
+    return value.replace(/[!%_]/g, (c) => `!${c}`);
+}
+
+/**
+ * Builds the SQL for a text filter (see utils/textFilter for the format). With more than one
+ * column, a positive filter matches if any column matches, and a negative one only if none do.
+ * Negative filters keep rows where the column is NULL, since a missing value isn't equal to,
+ * and doesn't contain, the text.
+ *
+ * Returns null when there's nothing to filter by.
+ */
+export function textCondition(
+    columns: string | string[],
+    raw: unknown,
+    defaultOperator: TextFilterOperator = "contains"
+): { sql: string; params: string[] } | null {
+    const filter = parseTextFilter(raw, defaultOperator);
+    if (!filter) {
+        return null;
+    }
+
+    const list = Array.isArray(columns) ? columns : [columns];
+    const escaped = escapeLike(filter.value);
+
+    const [template, param, negative] = ({
+        contains: ["{c} LIKE ? ESCAPE '!'", `%${escaped}%`, false],
+        not_contains: ["({c} IS NULL OR {c} NOT LIKE ? ESCAPE '!')", `%${escaped}%`, true],
+        equals: ["{c} = ?", filter.value, false],
+        not_equals: ["({c} IS NULL OR {c} <> ?)", filter.value, true],
+        starts_with: ["{c} LIKE ? ESCAPE '!'", `${escaped}%`, false],
+        ends_with: ["{c} LIKE ? ESCAPE '!'", `%${escaped}`, false]
+    } as const)[filter.operator];
+
+    const parts = list.map((column) => template.replaceAll("{c}", column));
+    const sql = parts.length === 1 ? parts[0] : `(${parts.join(negative ? " AND " : " OR ")})`;
+
+    return { sql, params: list.map(() => param) };
+}
 
 /**
  * Normalise a sort direction to a fixed SQL keyword.
@@ -29,9 +75,14 @@ export class WhereBuilder {
         return this;
     }
 
-    like(column: string, value?: string): this {
-        if (value) {
-            this.add(`${column} LIKE ?`, `%${value}%`);
+    /**
+     * Adds a text filter: contains, equal to, starts with and so on (see textCondition).
+     * Give several columns to match against any of them.
+     */
+    like(columns: string | string[], value?: unknown, defaultOperator?: TextFilterOperator): this {
+        const condition = textCondition(columns, value, defaultOperator);
+        if (condition) {
+            this.add(condition.sql, ...condition.params);
         }
         return this;
     }

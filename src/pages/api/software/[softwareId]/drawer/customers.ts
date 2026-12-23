@@ -14,7 +14,8 @@ export default withApiHandler(async (req, res, session) => {
             c.id, 
             c.name, 
             c.tenant_id, 
-            c.supports_csp
+            c.supports_csp,
+            COUNT(DISTINCT dv.device_id) AS affected_devices
         FROM customers c
         INNER JOIN device_vulnerabilities dv ON dv.customer_id = c.id
         WHERE dv.software_id = ? 
@@ -25,10 +26,8 @@ export default withApiHandler(async (req, res, session) => {
     `;
 
     const [rows] = await pool.query(sql, [Number(softwareId)]);
-    const result = (rows as any[]).map(row => {
-
-        return row;
-    });
+    // COUNT comes back from MySQL as a string
+    const result = (rows as any[]).map(row => ({ ...row, affected_devices: Number(row.affected_devices) }));
 
     return res.status(200).json(result);
 }, {

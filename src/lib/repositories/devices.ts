@@ -238,7 +238,7 @@ export async function getDevicesForCustomerSummary(
         .equals("d.customer_id", customerId)
         .like("d.dns_name", dnsName)
         .like("d.machine_id", machineId)
-        .addIf(!!osPlatform, "d.os_platform = ?", osPlatform)
+        .like("d.os_platform", osPlatform, "equals")
         .addIf(
             entraJoined === "true" || entraJoined === "false",
             "d.is_aad_joined = ?",
@@ -345,7 +345,7 @@ export async function getDevicesForSoftwareSummary(
         .addIf(customerId !== undefined, "d.customer_id = ?", customerId)
         .like("d.dns_name", dnsName)
         .like("d.machine_id", machineId)
-        .addIf(!!osPlatform, "d.os_platform = ?", osPlatform)
+        .like("d.os_platform", osPlatform, "equals")
         .addIf(
             entraJoined === "true" || entraJoined === "false",
             "d.is_aad_joined = ?",

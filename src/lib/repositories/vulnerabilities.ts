@@ -7,7 +7,7 @@ import {
     VulnerabilityWithAllInfo
 } from "../entities/Vulnerability";
 import { pool } from "../mysql";
-import { sortDirection, WhereBuilder } from "../mysql/filters";
+import { sortDirection, textCondition, WhereBuilder } from "../mysql/filters";
 import { parseNumberFilters } from "../utils/utils";
 
 export async function getVulnerabilityFull(id: number | string): Promise<VulnerabilityWithAllInfo | null> {
@@ -242,6 +242,9 @@ export async function getVulnerabilities(
         INNER JOIN device_vulnerabilities dv ON dv.vulnerability_id = v.id
     `;
 
+    const softwareNameFilter = textCondition("s.name", filters?.softwareName);
+    const clientNameFilter = textCondition("c.name", filters?.clientName);
+
     const where = new WhereBuilder()
         .addIf(!!filters?.severity, "v.severity = ?", filters?.severity)
         .like("v.cve_id", filters?.cveId)
@@ -257,22 +260,22 @@ export async function getVulnerabilities(
         )
         .numberFilter("v.epss", filters?.epss)
         .addIf(
-            !!filters?.softwareName,
+            !!softwareNameFilter,
             `EXISTS (
             SELECT 1
             FROM software s
-            WHERE s.id = dv.software_id AND s.name LIKE ?
+            WHERE s.id = dv.software_id AND ${softwareNameFilter?.sql}
         )`,
-            `%${filters?.softwareName}%`
+            ...(softwareNameFilter?.params ?? [])
         )
         .addIf(
-            !!filters?.clientName,
+            !!clientNameFilter,
             `EXISTS (
             SELECT 1
             FROM customers c
-            WHERE c.id = dv.customer_id AND c.name LIKE ?
+            WHERE c.id = dv.customer_id AND ${clientNameFilter?.sql}
         )`,
-            `%${filters?.clientName}%`
+            ...(clientNameFilter?.params ?? [])
         )
         .numberFilter(
             `(SELECT COUNT(DISTINCT dv2.device_id)

@@ -78,7 +78,8 @@ export async function getRemediationTicketsGlobal(
         .addIf(customerId !== undefined, "rt.customer_id = ?", customerId)
         .addIf(!!status, "rt.status = ?", status)
         .like("a.display_name", openedByAgent)
-        .addIf(!!externalTicketId, "rt.external_ticket_id = ?", externalTicketId)
+        // A ticket ID without an operator, as in a link to one ticket, still means that exact ticket
+        .like("rt.external_ticket_id", externalTicketId, "equals")
         .build();
 
     const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY rt.created_at DESC`;
@@ -150,7 +151,8 @@ export async function getRemediationTicketsForSoftware(
         .addIf(customerId !== undefined, "rt.customer_id = ?", customerId)
         .addIf(!!status, "rt.status = ?", status)
         .like("a.display_name", openedByAgent)
-        .addIf(!!externalTicketId, "rt.external_ticket_id = ?", externalTicketId)
+        // A ticket ID without an operator, as in a link to one ticket, still means that exact ticket
+        .like("rt.external_ticket_id", externalTicketId, "equals")
         .build();
 
     const orderClause = sortBy ? `ORDER BY ${sortBy} ${sortDirection(sortDir)}` : `ORDER BY rt.created_at DESC`;
